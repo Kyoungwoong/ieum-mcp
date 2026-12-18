@@ -6,7 +6,7 @@ v0.1.0에서 프로젝트별 체크포인트를 저장하고 새 MCP 서버 프�
 
 ## 상태
 
-[상세 설계](docs/foundation.md)의 두 도구와 SQLite 저장소를 구현했다. 개발 버전이며 아직 태그를 생성하지 않았다.
+[상세 설계](docs/foundation.md)의 두 도구와 SQLite 저장소를 PR #1로 병합했다. [실제 클라이언트 인수인계](docs/handoff-validation.md)를 통과했다.
 
 ## 검증
 
@@ -16,4 +16,4 @@ WSL에서 Node 24.16과 pnpm 10.15.0으로 의존성을 설치하고 잠금 파�
 
 ## 다음 작업
 
-feat/task-checkpoint의 main 대상 PR은 사용자 승인 전에는 병합하지 않는다. 실제 사용자 홈에서 Claude Code와 Codex의 인수인계와 비정상 종료 복구를 확인한 뒤 릴리스 여부를 판단한다.
+v0.1.0은 개발 이정표로만 태그한다. GitHub Release는 보류한다. 실제 사용자 홈에서의 비정상 종료 복구 검증은 남아 있다.
