@@ -41,6 +41,7 @@ stdio 서버는 터미널에 안내를 출력하지 않고 클라이언트 요�
 - [아키텍처](docs/architecture.md)는 체크포인트를 저장하고 새 세션에서 복원하는 흐름을 설명한다.
 - [로드맵](docs/roadmap.md)은 첫 작동 버전부터 정식 공개까지 각 버전의 검증 목표를 정리한다.
 - [v0.1.0 상세 설계](docs/foundation.md)에서 프로젝트 연결 방식, 두 MCP 도구의 요청·응답 예시와 충돌 처리 기준을 확인한다.
+- [Claude Code → Codex 인수인계 실험](docs/handoff-validation.md)에서 실제 작업 복원 결과와 검증 범위를 확인한다.
 - 기술 결정과 근거는 [맥락 수집 방식](docs/adr/0001-context-capture.md)과 [로컬 서버 구조 및 기술 스택](docs/adr/0002-local-architecture.md)에 기록한다.
 
 ## 개발
