@@ -28,8 +28,9 @@
 | get_architecture_decisions | 기본적으로 유효한 결정을 제공하고 요청하면 변경 이력을 포함한다. |
 | record_failed_attempt | 시도, 관찰한 실패, 원인에 대한 확신 수준과 재시도 조건을 기록한다. |
 | search_project_history | 프로젝트 안에서 과거 기록을 검색하고 출처, 시점, 현재 유효 여부를 표시한다. |
+| record_convention | 프로젝트 규칙과 근거를 기록하고 이전 규칙을 대체한다. |
 
-컨벤션 기록과 사용자 정정·삭제는 MVP에 포함한다. 여덟 번째 도구 `record_convention`과 정정·삭제용 CLI는 인터페이스 후보이며 아직 확정하지 않았다.
+실패와 컨벤션 조회는 [get_current_task 옵션](project-memory.md)으로 제공한다. 사용자 정정·삭제용 CLI는 아직 후보이다.
 
 ## MVP 완료 조건
 

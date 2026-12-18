@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 결정과 대체 이력, 실패 기록, 컨벤션을 다루는 MCP 도구 4개와 선택적 조회 옵션을 추가했다.
+- 체크포인트에 검증 명령, 상태와 요약을 기록할 수 있다. [DB 이관 전 백업 안내](docs/project-memory.md)
+
 ## v0.1.0 — 2026-12-18 (개발 태그)
 
 - stdio MCP 도구 `get_current_task`와 `checkpoint_task`를 추가했다.
