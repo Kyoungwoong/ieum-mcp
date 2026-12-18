@@ -1,16 +1,16 @@
 {
   "name": "ieum-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24.16.0" },
   "scripts": {
     "build": "tsc",
     "start": "node dist/main.js",
-    "test": "tsc && vitest run",
+    "test": "tsc && vitest run --dir tests",
     "test:stdio": "node --input-type=module -e \"import { handoff } from './tests/handoff.mjs'; await handoff()\"",
     "format": "biome format --write src tests",
-    "check": "biome lint src tests && tsc && vitest run"
+    "check": "biome lint src tests && tsc && vitest run --dir tests"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",

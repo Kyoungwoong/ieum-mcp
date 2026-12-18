@@ -40,12 +40,16 @@ async function client(root, home) {
     await request("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } });
     send("notifications/initialized", {});
     const { tools } = await request("tools/list", {});
-    assert.deepEqual(tools.map(t => t.name).sort(), ["checkpoint_task", "get_current_task"]);
+    assert.deepEqual(tools.map(t => t.name).sort(), [
+      "checkpoint_task", "get_architecture_decisions", "get_current_task",
+      "record_convention", "record_decision", "record_failed_attempt",
+    ]);
   } catch (e) {
     child.kill();
     throw e;
   }
   return {
+    call: (name, args = {}) => request("tools/call", { name, arguments: args }),
     read: async () => (await request("tools/call", { name: "get_current_task", arguments: {} })).structuredContent,
     save: args => request("tools/call", { name: "checkpoint_task", arguments: args }),
     close: async () => {
@@ -85,19 +89,62 @@ export async function handoff() {
     assert.equal(saved.version, 1);
     assert.deepEqual(JSON.parse(success.content[0].text), saved);
     assert.equal(JSON.parse(results.find(r => r.isError).content[0].text).code, "VERSION_CONFLICT");
+    const decision = { source: "ADR-1", decision: "stream", rationale: "memory", alternatives: ["buffer"] };
+    const original = (await a.call("record_decision", decision)).structuredContent;
+    const replace = { ...decision, decision: "batch", supersedes: original.id };
+    const writes = await Promise.all([a.call("record_decision", replace), b.call("record_decision", replace)]);
+    assert.equal(writes.filter(r => !r.isError).length, 1);
+    assert.equal(JSON.parse(writes.find(r => r.isError).content[0].text).code, "REVISION_CONFLICT");
+    const rule = { source: "README", rule: "UTF-8", rationale: "portability" };
+    const previous = (await a.call("record_convention", rule)).structuredContent;
+    await b.call("record_convention", { ...rule, rule: "UTF-8 no BOM", supersedes: previous.id });
+    const failure = {
+      taskId: saved.task.id, source: "test", attempt: "split", observation: "extra field",
+      confidence: "suspected", cause: "quoted comma", retryWhen: "use parser",
+    };
+    assert.equal((await a.call("record_failed_attempt", { ...failure, cause: undefined })).isError, true);
+    assert.equal((await a.call("record_failed_attempt", { ...failure, taskId: crypto.randomUUID() })).isError, true);
+    assert.ok((await a.call("record_failed_attempt", failure)).structuredContent);
     for (const c of [a, b]) {
       await c.close();
       clients.delete(c);
     }
     const resumed = await connect(root);
     assert.deepEqual(await resumed.read(), saved);
-    assert.deepEqual(await (await connect(other)).read(), { version: 0, task: null });
+    const options = { includeFailures: true, includeConventions: true };
+    const details = (await resumed.call("get_current_task", options)).structuredContent;
+    assert.deepEqual(details.conventions.map(c => c.rule), ["UTF-8 no BOM"]);
+    assert.equal(details.failures.length, 1);
+    const { id, savedAt, ...actual } = details.failures[0];
+    assert.ok(id && savedAt);
+    assert.deepEqual(actual, failure);
+    const failuresOnly = await resumed.call("get_current_task", { includeFailures: true });
+    assert.deepEqual(failuresOnly.structuredContent, { ...saved, failures: details.failures });
+    const rulesOnly = await resumed.call("get_current_task", { includeConventions: true });
+    assert.deepEqual(rulesOnly.structuredContent, { ...saved, conventions: details.conventions });
+    const unknown = { ...failure, confidence: "unknown" };
+    assert.equal((await resumed.call("record_failed_attempt", unknown)).isError, true);
+    const uncertain = await resumed.call("record_failed_attempt", { ...unknown, cause: undefined });
+    assert.equal(uncertain.structuredContent.confidence, "unknown");
+    const stale = await resumed.call("record_convention", { ...rule, supersedes: previous.id });
+    assert.equal(JSON.parse(stale.content[0].text).code, "REVISION_CONFLICT");
+    const active = (await resumed.call("get_architecture_decisions")).structuredContent.decisions;
+    assert.deepEqual(active.map(d => d.decision), ["batch"]);
+    const history = (await resumed.call("get_architecture_decisions", { includeHistory: true })).structuredContent.decisions;
+    assert.equal(history.length, 2);
+    assert.equal(history[1].supersededBy, active[0].id);
+    assert.deepEqual(history[1].alternatives, ["buffer"]);
+    const isolated = await connect(other);
+    assert.deepEqual((await isolated.call("get_current_task", options)).structuredContent,
+      { version: 0, task: null, failures: [], conventions: [] });
+    assert.deepEqual((await isolated.call("get_architecture_decisions")).structuredContent.decisions, []);
     const update = { ...first, expectedVersion: 1 };
     for (const taskId of [undefined, crypto.randomUUID()]) {
       const denied = await resumed.save({ ...update, taskId });
       assert.equal(JSON.parse(denied.content[0].text).code, "TASK_CONFLICT");
     }
-    const done = { ...update, taskId: saved.task.id, status: "done", nextAction: null };
+    const verifications = ["passed", "failed", "not_run"].map(status => ({ command: "node --test", status, summary: status }));
+    const done = { ...update, taskId: saved.task.id, status: "done", nextAction: null, verifications };
     const db = new DatabaseSync(databasePath(root, home));
     try {
       db.exec("BEGIN IMMEDIATE");
@@ -107,6 +154,7 @@ export async function handoff() {
       assert.equal(JSON.parse(busy.content[0].text).code, "STORAGE_BUSY");
       db.exec("ROLLBACK");
       assert.equal((await resumed.save(done)).structuredContent.version, 2);
+      assert.deepEqual((await reader.read()).task.verifications, verifications);
       const reopen = await resumed.save({ ...update, expectedVersion: 2, taskId: saved.task.id });
       assert.equal(JSON.parse(reopen.content[0].text).code, "TASK_CONFLICT");
       db.exec("CREATE TRIGGER fail BEFORE INSERT ON checkpoints BEGIN SELECT RAISE(ABORT,'fail'); END");

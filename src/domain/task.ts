@@ -1,4 +1,9 @@
 export type State = {
+  verifications?: {
+    command: string;
+    status: "passed" | "failed" | "not_run";
+    summary: string;
+  }[];
   goal: string;
   acceptanceCriteria: string[];
   progress: string;
